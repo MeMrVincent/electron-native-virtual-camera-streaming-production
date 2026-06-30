@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vincent Virtual Camera Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Custom Titlebar -->
+  <div class="titlebar" id="titlebar">
+    <div class="titlebar-left">
+      <div class="titlebar-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="10" stroke="url(#gradient)" stroke-width="1.8"/>
+          <circle cx="12" cy="12" r="4.5" fill="url(#gradient)"/>
+          <path d="M7 12 L3 7 M7 12 L3 17" stroke="url(#gradient)" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M17 12 L21 7 M17 12 L21 17" stroke="url(#gradient)" stroke-width="1.8" stroke-linecap="round"/>
+          <defs>
+            <linearGradient id="gradient" x1="0" y1="0" x2="24" y2="24">
+              <stop offset="0%" stop-color="#8b5cf6"/>
+              <stop offset="100%" stop-color="#06b6d4"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <span class="titlebar-title">Vincent Virtual Camera Studio v1.0</span>
+    </div>
+    <div class="titlebar-right">
+      <button class="tb-btn" id="btn-minimize" title="Minimize">&#x2013;</button>
+      <button class="tb-btn" id="btn-maximize" title="Maximize">&#x25A1;</button>
+      <button class="tb-btn danger" id="btn-close" title="Close">&#x2715;</button>
+    </div>
+  </div>
+
+  <!-- Main Layout -->
+  <div class="layout">
+
+    <!-- Left panel: Preview & Monitor -->
+    <div class="panel-left">
+      <!-- Video Preview viewport -->
+      <div class="preview-container" id="preview-container">
+        <video id="preview-video" autoplay muted playsinline></video>
+        <div class="preview-overlay" id="preview-overlay">
+          <div class="preview-placeholder">
+            <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="2" y="6" width="20" height="14" rx="2" stroke-linecap="round"/>
+              <path d="M17 2h-10l-1 4h12z" fill="rgba(255,255,255,0.05)"/>
+              <circle cx="12" cy="13" r="3"/>
+            </svg>
+            <p>No source selected · Waiting for stream...</p>
+          </div>
+        </div>
+        <!-- Live status badge -->
+        <div class="preview-badge" id="preview-badge" style="display:none">
+          <span class="live-dot"></span> Capturing
+        </div>
+      </div>
+
+      <!-- Bottom status tile panel -->
+      <div class="status-bar">
+        <div class="status-tile">
+          <div class="status-tile-icon">
+            <span class="status-pulse-dot" id="vcam-dot"></span>
+          </div>
+          <div class="status-tile-content">
+            <span class="status-tile-label">Camera Status</span>
+            <span class="status-tile-val" id="vcam-status-text">Not Started</span>
+          </div>
+        </div>
+
+        <div class="status-tile">
+          <div class="status-tile-icon">📺</div>
+          <div class="status-tile-content">
+            <span class="status-tile-label">Streaming Content</span>
+            <span class="status-tile-val" id="source-status-text">No source selected</span>
+          </div>
+        </div>
+
+        <div class="status-tile">
+          <div class="status-tile-icon">🛠️</div>
+          <div class="status-tile-content">
+            <span class="status-tile-label">Privilege Environment</span>
+            <span class="status-tile-val" id="sys-admin-text">Checking...</span>
+          </div>
+        </div>
+
+        <div class="status-tile">
+          <div class="status-tile-icon">⚙️</div>
+          <div class="status-tile-content">
+            <span class="status-tile-label">FFmpeg Status</span>
+            <span class="status-tile-val" id="sys-ffmpeg-text">Detecting...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right panel: Control center -->
+    <div class="panel-right">
+
+      <!-- Card 1: Video source config -->
+      <section class="card" id="card-source">
+        <div class="card-header">
+          <span class="card-icon">📡</span>
+          <h2>Video Source Config</h2>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="source-tabs" id="source-tabs">
+          <button class="tab active" data-tab="screen" id="tab-screen">
+            Screen Capture
+          </button>
+          <button class="tab" data-tab="file" id="tab-file">
+            Local Video
+          </button>
+          <button class="tab" data-tab="rtmp" id="tab-rtmp">
+            Network Stream
+          </button>
+        </div>
+
+        <!-- Screen capture config -->
+        <div class="tab-content active" id="content-screen">
+          <div class="form-group">
+            <label>Output Resolution</label>
+            <div class="radio-group">
+              <label class="radio-item">
+                <input type="radio" name="resolution" value="1920x1080" checked />
+                <span>1080p (1920x1080)</span>
+              </label>
+              <label class="radio-item">
+                <input type="radio" name="resolution" value="1280x720" />
+                <span>720p (1280x720)</span>
+              </label>
+            </div>
+          </div>
+          <button class="btn-primary" id="btn-start-screen">
+            Start Screen Capture Stream
+          </button>
+        </div>
+
+        <!-- Local video config -->
+        <div class="tab-content" id="content-file">
+          <div class="form-group">
+            <label>Playlist (Support drag & drop or add files)</label>
+            <div class="playlist-area" id="playlist-area">
+              <div class="playlist-empty" id="playlist-empty">
+                <p>Drag video files here</p>
+                <p style="font-size: 11px; margin-top: 4px;">Or use the buttons below to add</p>
+              </div>
+              <ul class="playlist" id="playlist" style="display:none"></ul>
+            </div>
+          </div>
+          
+          <div class="playlist-controls">
+            <button class="btn-ghost" id="btn-add-files">Add Video</button>
+            <button class="btn-ghost" id="btn-clear-playlist">Clear</button>
+          </div>
+
+          <div class="form-group">
+            <label class="checkbox-item">
+              <input type="checkbox" id="chk-loop" checked />
+              <span>Loop Playlist</span>
+            </label>
+          </div>
+
+          <button class="btn-primary" id="btn-start-file" disabled>
+            Start Video File Stream
+          </button>
+        </div>
+
+        <!-- RTMP stream config -->
+        <div class="tab-content" id="content-rtmp">
+          <div class="form-group">
+            <label for="rtmp-url">Network Stream Address (URL)</label>
+            <input
+              type="text"
+              id="rtmp-url"
+              class="input-text"
+              placeholder="rtmp://... or http://... .m3u8 or .flv"
+              spellcheck="false"
+            />
+            <p class="input-hint">Supports live network streams like RTMP, HLS (m3u8), HTTP-FLV</p>
+          </div>
+          <button class="btn-primary" id="btn-start-rtmp">
+            Pull Stream & Output to Camera
+          </button>
+        </div>
+      </section>
+
+      <!-- Card 2: Camera control -->
+      <section class="card" id="card-control">
+        <div class="card-header">
+          <span class="card-icon">🎬</span>
+          <h2>Camera Driver Management</h2>
+        </div>
+        
+        <div class="control-row">
+          <div class="vcam-info">
+            <div class="vcam-name" id="vcam-device-name">vincent-native-virtual-camera-v1</div>
+            <div class="vcam-desc">Self-developed DirectShow Virtual Camera Output (x64/x86)</div>
+          </div>
+          <button class="btn-stop" id="btn-stop-all" disabled>Stop Stream</button>
+        </div>
+      </section>
+
+      <!-- Card 3: Instructions -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-icon">💡</span>
+          <h2>Quick Start Guide</h2>
+        </div>
+        <ol class="tips-list">
+          <li><strong>Select Video Source</strong>: Configure the screen, file, or RTMP stream above and click start to activate the streaming pipeline.</li>
+          <li><strong>Client Configuration</strong>: Open Taobao Live PC, Douyin Live Companion, OBS, etc., select <strong>"vincent-native-visual-camera-v1"</strong> from the camera list to preview and stream stably.</li>
+        </ol>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Toast message panel -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Logic script -->
+  <script src="../src/app.js"></script>
+</body>
+</html>

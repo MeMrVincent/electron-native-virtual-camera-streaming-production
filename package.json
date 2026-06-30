@@ -1,0 +1,40 @@
+{
+  "name": "electron-native-virtual-camera-streaming-production",
+  "version": "1.0.0",
+  "description": "Vincent Virtual Camera Studio - Screen/Video/RTMP to DirectShow virtual camera",
+  "main": "main.js",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "native:build": "powershell -ExecutionPolicy Bypass -File scripts\\build-native.ps1",
+    "native:register": "powershell -ExecutionPolicy Bypass -File scripts\\register-vcam.ps1",
+    "native:unregister": "powershell -ExecutionPolicy Bypass -File scripts\\unregister-vcam.ps1",
+    "build-demo-test": "cross-env APP_BRAND=demo NODE_ENV=test node scripts/pre-build.js && electron-builder --win --config config/builder.config.js",
+    "build-demo-prod": "cross-env APP_BRAND=demo NODE_ENV=prod node scripts/pre-build.js && electron-builder --win --config config/builder.config.js",
+    "build-diy-test": "cross-env APP_BRAND=diy NODE_ENV=test node scripts/pre-build.js && electron-builder --win --config config/builder.config.js",
+    "build-diy-prod": "cross-env APP_BRAND=diy NODE_ENV=prod node scripts/pre-build.js && electron-builder --win --config config/builder.config.js",
+    "check": "node --check main.js && node --check preload.js && node --check src\\\\camera-output.js && node --check src\\\\app.js && node --check src\\\\vcam-registry.js"
+  },
+  "devDependencies": {
+    "electron": "42.5.0",
+    "electron-builder": "^26.15.3",
+    "cross-env": "^7.0.3"
+  },
+  "license": "MIT",
+  "author": "Vincent",
+  "keywords": [
+    "electron",
+    "directshow",
+    "virtual-camera",
+    "windows",
+    "ffmpeg",
+    "screen-capture",
+    "rtmp",
+    "multi-brand"
+  ],
+  "os": [
+    "win32"
+  ]
+}

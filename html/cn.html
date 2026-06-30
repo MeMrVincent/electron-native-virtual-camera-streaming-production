@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vincent Virtual Camera Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- 自定义无边框窗口标题栏 -->
+  <div class="titlebar" id="titlebar">
+    <div class="titlebar-left">
+      <div class="titlebar-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="10" stroke="url(#gradient)" stroke-width="1.8"/>
+          <circle cx="12" cy="12" r="4.5" fill="url(#gradient)"/>
+          <path d="M7 12 L3 7 M7 12 L3 17" stroke="url(#gradient)" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M17 12 L21 7 M17 12 L21 17" stroke="url(#gradient)" stroke-width="1.8" stroke-linecap="round"/>
+          <defs>
+            <linearGradient id="gradient" x1="0" y1="0" x2="24" y2="24">
+              <stop offset="0%" stop-color="#8b5cf6"/>
+              <stop offset="100%" stop-color="#06b6d4"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <span class="titlebar-title">Vincent Virtual Camera Studio v1.0</span>
+    </div>
+    <div class="titlebar-right">
+      <button class="tb-btn" id="btn-minimize" title="最小化">&#x2013;</button>
+      <button class="tb-btn" id="btn-maximize" title="最大化">&#x25A1;</button>
+      <button class="tb-btn danger" id="btn-close" title="关闭">&#x2715;</button>
+    </div>
+  </div>
+
+  <!-- 主布局 -->
+  <div class="layout">
+
+    <!-- 左侧：预览 + 状态监控 -->
+    <div class="panel-left">
+      <!-- 视频预览窗 -->
+      <div class="preview-container" id="preview-container">
+        <video id="preview-video" autoplay muted playsinline></video>
+        <div class="preview-overlay" id="preview-overlay">
+          <div class="preview-placeholder">
+            <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="2" y="6" width="20" height="14" rx="2" stroke-linecap="round"/>
+              <path d="M17 2h-10l-1 4h12z" fill="rgba(255,255,255,0.05)"/>
+              <circle cx="12" cy="13" r="3"/>
+            </svg>
+            <p>未选择视频源 · 等待推流</p>
+          </div>
+        </div>
+        <!-- 实时直播中徽标 -->
+        <div class="preview-badge" id="preview-badge" style="display:none">
+          <span class="live-dot"></span> 捕获中
+        </div>
+      </div>
+
+      <!-- 下方状态平铺磁贴 -->
+      <div class="status-bar">
+        <div class="status-tile">
+          <div class="status-tile-icon">
+            <span class="status-pulse-dot" id="vcam-dot"></span>
+          </div>
+          <div class="status-tile-content">
+            <span class="status-tile-label">摄像头状态</span>
+            <span class="status-tile-val" id="vcam-status-text">未启动</span>
+          </div>
+        </div>
+
+        <div class="status-tile">
+          <div class="status-tile-icon">📺</div>
+          <div class="status-tile-content">
+            <span class="status-tile-label">推流内容</span>
+            <span class="status-tile-val" id="source-status-text">未选择视频源</span>
+          </div>
+        </div>
+
+        <div class="status-tile">
+          <div class="status-tile-icon">🛠️</div>
+          <div class="status-tile-content">
+            <span class="status-tile-label">权限环境</span>
+            <span class="status-tile-val" id="sys-admin-text">正在检查...</span>
+          </div>
+        </div>
+
+        <div class="status-tile">
+          <div class="status-tile-icon">⚙️</div>
+          <div class="status-tile-content">
+            <span class="status-tile-label">FFmpeg 状态</span>
+            <span class="status-tile-val" id="sys-ffmpeg-text">正在检测...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧：控制面板 -->
+    <div class="panel-right">
+
+      <!-- 第一部分：视频源卡片 -->
+      <section class="card" id="card-source">
+        <div class="card-header">
+          <span class="card-icon">📡</span>
+          <h2>视频源配置</h2>
+        </div>
+
+        <!-- 选项卡导航 -->
+        <div class="source-tabs" id="source-tabs">
+          <button class="tab active" data-tab="screen" id="tab-screen">
+            屏幕捕获
+          </button>
+          <button class="tab" data-tab="file" id="tab-file">
+            本地视频
+          </button>
+          <button class="tab" data-tab="rtmp" id="tab-rtmp">
+            网络流拉流
+          </button>
+        </div>
+
+        <!-- 屏幕捕获卡片 -->
+        <div class="tab-content active" id="content-screen">
+          <div class="form-group">
+            <label>输出分辨率</label>
+            <div class="radio-group">
+              <label class="radio-item">
+                <input type="radio" name="resolution" value="1920x1080" checked />
+                <span>1080p (1920x1080)</span>
+              </label>
+              <label class="radio-item">
+                <input type="radio" name="resolution" value="1280x720" />
+                <span>720p (1280x720)</span>
+              </label>
+            </div>
+          </div>
+          <button class="btn-primary" id="btn-start-screen">
+            开始屏幕捕获推流
+          </button>
+        </div>
+
+        <!-- 本地视频卡片 -->
+        <div class="tab-content" id="content-file">
+          <div class="form-group">
+            <label>播放列表 (支持拖放或添加文件)</label>
+            <div class="playlist-area" id="playlist-area">
+              <div class="playlist-empty" id="playlist-empty">
+                <p>将视频文件拖放到此处</p>
+                <p style="font-size: 11px; margin-top: 4px;">或使用下方按钮添加</p>
+              </div>
+              <ul class="playlist" id="playlist" style="display:none"></ul>
+            </div>
+          </div>
+          
+          <div class="playlist-controls">
+            <button class="btn-ghost" id="btn-add-files">添加视频</button>
+            <button class="btn-ghost" id="btn-clear-playlist">清空</button>
+          </div>
+
+          <div class="form-group">
+            <label class="checkbox-item">
+              <input type="checkbox" id="chk-loop" checked />
+              <span>循环播放列表</span>
+            </label>
+          </div>
+
+          <button class="btn-primary" id="btn-start-file" disabled>
+            开始视频文件推流
+          </button>
+        </div>
+
+        <!-- 网络流拉流卡片 -->
+        <div class="tab-content" id="content-rtmp">
+          <div class="form-group">
+            <label for="rtmp-url">网络流地址 (URL)</label>
+            <input
+              type="text"
+              id="rtmp-url"
+              class="input-text"
+              placeholder="rtmp://... 或 http://... .m3u8 或 .flv"
+              spellcheck="false"
+            />
+            <p class="input-hint">支持 RTMP、HLS(m3u8)、HTTP-FLV 等网络视频直播流</p>
+          </div>
+          <button class="btn-primary" id="btn-start-rtmp">
+            拉流并输出到摄像头
+          </button>
+        </div>
+      </section>
+
+      <!-- 第二部分：摄像头控制卡片 -->
+      <section class="card" id="card-control">
+        <div class="card-header">
+          <span class="card-icon">🎬</span>
+          <h2>摄像头驱动管理</h2>
+        </div>
+        
+        <div class="control-row">
+          <div class="vcam-info">
+            <div class="vcam-name" id="vcam-device-name">vincent-native-virtual-camera-v1</div>
+            <div class="vcam-desc">自研 DirectShow 虚拟摄像头输出 (x64/x86)</div>
+          </div>
+          <button class="btn-stop" id="btn-stop-all" disabled>停止推流</button>
+        </div>
+      </section>
+
+      <!-- 第三部分：使用说明 -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-icon">💡</span>
+          <h2>快速使用指南</h2>
+        </div>
+        <ol class="tips-list">
+          <li><strong>选择视频源</strong>：配置上面的屏幕、文件或RTMP流并点击开始，激活推流管线。</li>
+          <li><strong>客户端设置</strong>：打开淘宝主播PC端、抖音直播伴侣、OBS等，在摄像头选择列表中选择 <strong>"vincent-native-visual-camera-v1"</strong> 即可稳定预览和直播。</li>
+        </ol>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Toast 消息容器 -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- 引入逻辑脚本 -->
+  <script src="../src/app.js"></script>
+</body>
+</html>
